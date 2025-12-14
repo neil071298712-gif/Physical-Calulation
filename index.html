@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>物理難題計算機</title>
+    <style>
+        /* V8.4 - 圓角與流暢體驗主題變數 */
+        :root {
+            --primary-color: #00aaff; 
+            --secondary-color: #1abc9c; 
+            --background-color: #20232a; 
+            --card-background: #2c3e50; 
+            --text-color: #ecf0f1; 
+            --mascot-color: #00bcd4; 
+            --glow-color: #84ffff; 
+            --input-bg: #34495e; 
+        }
+
+        body { 
+            font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif; 
+            background: var(--background-color); 
+            margin: 0; 
+            display: flex; 
+            justify-content: center; 
+            color: var(--text-color); 
+        }
+        .container { 
+            max-width: 900px; 
+            width: 100%; 
+            margin: 20px; 
+            background: var(--card-background); 
+            padding: 30px; 
+            border-radius: 12px; 
+            box-shadow: 0 8px 30px rgba(0,0,0,0.5); 
+        }
+        h1 { 
+            color: var(--primary-color); 
+            text-align: center; 
+            border-bottom: 3px solid var(--primary-color); 
+            padding-bottom: 10px; 
+        }
+        h2 { color: var(--mascot-color); } 
+        
+        /* 選單按鈕 - 量子齒輪風格 (圓角化) */
+        .selection-grid { display: grid; gap: 15px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+        .selection-button { 
+            padding: 15px; background: var(--input-bg); 
+            text-align: center; font-weight: bold; cursor: pointer; transition: 0.3s;
+            color: var(--text-color); 
+            border: 1px solid #4a637a; 
+            border-radius: 8px; /* 🌟 圓角化 */
+        }
+        .selection-button:hover { 
+            background: var(--mascot-color); 
+            color: #1a1a1a; 
+            transform: translateY(-2px); 
+            box-shadow: 0 0 15px var(--glow-color); 
+        }
+
+        /* 輸入群組風格 (圓角化) */
+        .input-group { 
+            margin-bottom: 12px; display: flex; align-items: center; 
+            background: var(--input-bg); 
+            padding: 10px; 
+            border-radius: 8px; /* 🌟 圓角化 */
+            border: 1px solid var(--mascot-color); 
+        }
+        .input-group label { width: 120px; font-weight: 600; color: var(--text-color); }
+        .input-group input { 
+            flex-grow: 1; padding: 8px; 
+            border: 1px solid var(--primary-color); 
+            border-radius: 4px; 
+            background: var(--card-background); 
+            color: var(--text-color); 
+        }
+
+        /* 公式工具按鈕 (圓角化) */
+        .formula-tools { border: 1px dashed var(--mascot-color); background: var(--input-bg); }
+        .tool-btn { 
+            border: 1px solid var(--primary-color); background: var(--card-background); color: var(--primary-color); 
+            border-radius: 6px; /* 🌟 圓角化 */
+        }
+        .tool-btn:hover { background: var(--primary-color); color: var(--text-color); }
+        .template-label { color: var(--text-color); }
+        
+        /* 動畫和結果區域 */
+        #trajectory-chart { border: 2px solid var(--primary-color); background: #333; }
+        #animation-status { color: var(--mascot-color); }
+        
+        .results { 
+            background: var(--secondary-color); 
+            padding: 15px; border-radius: 8px; margin-top: 20px; 
+            font-weight: bold; 
+            color: #1a1a1a; 
+        }
+        .details pre { 
+            background: var(--background-color); 
+            color: var(--text-color); 
+            border: 1px solid #4a637a; 
+        }
+        
+        /* 通用動作按鈕 (圓角化) */
+        button.action-btn { 
+            padding: 12px 24px; cursor: pointer; 
+            border-radius: 10px; /* 🌟 圓角加大 */
+            border: none; 
+            background: var(--primary-color); color: white; font-weight: bold; 
+            transition: all 0.2s ease-in-out; 
+            box-shadow: 0 0 5px var(--primary-color); 
+        }
+        button.action-btn:hover { 
+            background: var(--mascot-color); 
+            box-shadow: 0 0 15px var(--glow-color), 0 0 5px var(--mascot-color) inset; 
+        }
+        
+        #calc-view button:first-child { 
+            background: #6c757d; color: white; 
+            border-radius: 10px; /* 確保返回鈕也是圓角 */
+        }
+        
+        /* --- 首頁/載入動畫 CSS --- */
+        #start-screen { 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: radial-gradient(circle at 50% 50%, #1a3a4a, #0a1f2a); 
+            color: white; 
+            display: flex; flex-direction: column; justify-content: center; align-items: center; 
+            z-index: 3000; opacity: 1; transition: opacity 0.5s ease-out;
+            text-align: center;
+            overflow: hidden; 
+        }
+        
+        /* 量子軌道元素 */
+        .quantum-orbit {
+            position: absolute; top: 50%; left: 50%; width: 250px; height: 250px;
+            border: 2px solid rgba(0, 188, 212, 0.4); 
+            border-radius: 50%; transform: translate(-50%, -50%); z-index: 10; 
+            pointer-events: none; 
+        }
+        #orbit-1 { animation: spin 15s linear infinite; }
+        #orbit-2 {
+            width: 350px; height: 350px; border-color: rgba(255, 165, 0, 0.3); 
+            animation: spin-reverse 18s linear infinite; transform: translate(-50%, -50%) rotate(45deg); 
+        }
+        .quantum-orbit::before {
+            content: ''; position: absolute; top: -10px; left: 50%;
+            transform: translateX(-50%); width: 15px; height: 15px;
+            background: var(--glow-color); border-radius: 50%;
+            box-shadow: 0 0 20px var(--glow-color);
+        }
+        
+        /* 軌道動畫 */
+        @keyframes spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+        @keyframes spin-reverse { to { transform: translate(-50%, -50%) rotate(-315deg); } } 
+
+        #start-screen h1 {
+            font-size: 2.5em; 
+            color: var(--glow-color); 
+            border-bottom-color: var(--mascot-color);
+            z-index: 20;
+            text-shadow: 0 0 10px rgba(132, 255, 255, 0.8), 
+                         0 0 20px rgba(132, 255, 255, 0.4); 
+        }
+
+        /* 載入動畫 (修復與優化) */
+        #loading-animation {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: var(--card-background); 
+            color: white; 
+            display: none; 
+            flex-direction: column; justify-content: center; align-items: center; 
+            z-index: 2000;
+            opacity: 0; transition: opacity 0.5s ease-in-out;
+        }
+        .quantum-gear {
+            width: 100px; height: 100px; margin: 30px auto; border-radius: 50%; position: relative;
+            border: 8px solid rgba(255, 255, 255, 0.2);
+            border-top-color: var(--mascot-color); 
+            animation: spin-loader 1.5s linear infinite; /* 使用 spin-loader 區隔 */
+        }
+        .quantum-gear::before {
+            content: ''; position: absolute; top: 50%; left: 50%;
+            width: 15px; height: 15px; border-radius: 50%;
+            background: var(--glow-color); 
+            animation: pulse 1.5s ease-in-out infinite alternate;
+        }
+        
+        #loading-animation p {
+             text-shadow: 0 0 5px var(--glow-color); /* 讓載入文字發光 */
+        }
+
+        @keyframes spin-loader { to { transform: rotate(360deg); } }
+        @keyframes pulse {
+            0% { transform: translate(-50%, -50%) scale(1); box-shadow: 0 0 5px var(--glow-color); }
+            100% { transform: translate(-50%, -50%) scale(1.3); box-shadow: 0 0 20px var(--glow-color); }
+        }
+        
+        .footer {
+            margin-top: 30px; text-align: center; font-size: 0.85em;
+            color: #6c757d;
+        }
+        #start-screen .footer { color: #ccc; z-index: 20; }
+        
+    </style>
+</head>
+<body>
+
+<div id="start-screen">
+    <div class="quantum-orbit" id="orbit-1"></div>
+    <div class="quantum-orbit" id="orbit-2"></div>
+
+    <h1 style="border-bottom-color: var(--mascot-color);">物理難題計算機</h1>
+    <p style="font-size: 1.2em; margin: 20px;">歡迎來到解題大師的工作室</p>
+    <button class="action-btn" id="start-button" onclick="handleStartButtonClick()">進入物理的世界</button>
+    
+    <div class="footer">
+        <hr>
+        <p>制作者: 卓妍蓁、陳湘婷、林柏丞、陳奕成</p>
+        <p>&copy; 2025 版權所有 &reg; 盜版必究 | 智慧物理模擬器</p>
+    </div>
+</div>
+
+<div id="loading-animation" style="display: none; opacity: 0;">
+    <div class="loader-content">
+        <div class="quantum-gear"></div>
+        <p style="font-size: 1.2em; font-weight: bold;">正在載入頂級計算模組...</p>
+        <p style="font-size: 0.9em; color: #aaa;">預計載入時間：4 秒</p>
+    </div>
+</div>
+
+
+<div id="main-app" style="display: none; opacity: 0;">
+    <div class="container">
+        <h1>智慧物理模擬器</h1>
+        
+        <div id="main-menu" class="view">
+            <div class="selection-grid">
+                <div class="selection-button" onclick="loadCalc('incline_L')">斜坡：下滑距離 (L)</div>
+                <div class="selection-button" onclick="loadCalc('incline_t')">斜坡：所需時間 (t)</div>
+                <div class="selection-button" onclick="loadCalc('proj_R')">斜拋：計算射程 R, H, T</div>
+                <div class="selection-button" onclick="loadCalc('proj_t')">斜拋：瞬時狀態 (t)</div>
+                <div class="selection-button" onclick="showView('symbolic-view')">🧪 智慧自定義公式</div>
+            </div>
+        </div>
+
+        <div id="symbolic-view" class="view" style="display:none;">
+            <button class="action-btn" onclick="showView('main-menu')" style="background:#6c757d;">← 返回</button>
+            <h2>🧪 智慧公式運算</h2>
+            
+            <div class="formula-tools">
+                <span class="template-label">常用公式模板：</span>
+                <button class="tool-btn" onclick="setFormula('m * a')">F = m*a</button>
+                <button class="tool-btn" onclick="setFormula('G * m1 * m2 / (r**2)')">萬有引力</button>
+                <button class="tool-btn" onclick="setFormula('0.5 * k * (x**2)')">彈性位能</button>
+                <button class="tool-btn" onclick="setFormula('Math.sqrt(2 * g * h)')">自由落體速度</button>
+                <button class="tool-btn" onclick="setFormula('P * V / (n * R * T)')">理想氣體(nRT)</button>
+                <hr style="border:0; border-top:1px solid #eee;">
+                <span class="template-label">運算子快捷鍵：</span>
+                <button class="tool-btn" onclick="insertOp('**2')">x²</button>
+                <button class="tool-btn" onclick="insertOp('Math.sqrt()')">√x</button>
+                <button class="tool-btn" onclick="insertOp('Math.sin()')">sin</button>
+                <button class="tool-btn" onclick="insertOp('Math.cos()')">cos</button>
+                <button class="tool-btn" onclick="insertOp('*')">×</button>
+            </div>
+
+            <div class="input-group">
+                <label>公式編輯:</label>
+                <input type="text" id="sym-formula" value="v0*t + 0.5*a*t**2" oninput="autoDetectVars()">
+            </div>
+            
+            <div id="sym-vars-container">
+                <span class="template-label">偵測到變數 (請輸入數值):</span>
+                <div id="dynamic-vars"></div>
+            </div>
+
+            <button class="action-btn" onclick="runSym()" style="margin-top:10px; background:var(--secondary-color);">立即計算</button>
+            
+            <div id="sym-res" class="results" style="display:none;"></div>
+            <div id="sym-details" class="details" style="margin-top:10px;"></div>
+        </div>
+
+        <div id="calc-view" class="view" style="display:none;">
+            <button class="action-btn" onclick="showView('main-menu'); stopAnim();" style="background:#6c757d;">← 返回</button>
+            <h2 id="calc-title"></h2>
+            <div id="inputs-area"></div>
+            <button class="action-btn" id="run-btn" style="margin-top:10px;">執行模擬</button>
+            <div id="results-area" class="results" style="display:none;"></div>
+            <div id="animation-box" style="display:none;">
+                <div id="animation-status"></div>
+                <canvas id="trajectory-chart" width="800" height="400"></canvas>
+            </div>
+        </div>
+
+        <div class="footer" style="color:var(--text-color);">
+            <hr>
+            <p>功能選單已載入完成。</p>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    const g = 9.8;
+    let animTimer = null;
+    const LOADING_DURATION = 4000; 
+
+    // --- 載入動畫與啟動邏輯 ---
+    function handleStartButtonClick() {
+        const startScreen = document.getElementById('start-screen');
+        const loadingAnim = document.getElementById('loading-animation');
+        const mainApp = document.getElementById('main-app');
+        
+        const startButton = document.getElementById('start-button');
+        startButton.disabled = true; 
+        startButton.style.boxShadow = '0 0 30px #00aaff'; 
+        
+        startScreen.style.opacity = '0';
+        
+        setTimeout(() => {
+            startScreen.style.display = 'none';
+
+            // 確保載入動畫出現
+            loadingAnim.style.display = 'flex';
+            setTimeout(() => { loadingAnim.style.opacity = '1'; }, 10); 
+
+            setTimeout(() => {
+                loadingAnim.style.opacity = '0';
+                
+                setTimeout(() => {
+                    loadingAnim.style.display = 'none';
+
+                    mainApp.style.display = 'block';
+                    setTimeout(() => { mainApp.style.opacity = '1'; }, 10);
+                    
+                }, 500); 
+
+            }, LOADING_DURATION); 
+
+        }, 500); 
+    }
+
+
+    function showView(id) {
+        document.querySelectorAll('.view').forEach(v => v.style.display = 'none');
+        document.getElementById(id).style.display = 'block';
+        if(id === 'symbolic-view') autoDetectVars();
+    }
+
+    // --- 智慧公式功能 ---
+    function setFormula(f) {
+        document.getElementById('sym-formula').value = f;
+        autoDetectVars();
+    }
+
+    function insertOp(op) {
+        const input = document.getElementById('sym-formula');
+        input.value += op;
+        autoDetectVars();
+        input.focus();
+    }
+
+    function autoDetectVars() {
+        const formula = document.getElementById('sym-formula').value;
+        const reserved = ['Math', 'sin', 'cos', 'sqrt', 'tan', 'PI', 'E', 'log', 'exp', 'pow', 'g'];
+        const matches = formula.match(/[a-zA-Z_]\w*/g) || [];
+        const uniqueVars = [...new Set(matches)].filter(v => !reserved.includes(v));
+        
+        const container = document.getElementById('dynamic-vars');
+        const currentVals = {};
+        container.querySelectorAll('input').forEach(i => currentVals[i.dataset.var] = i.value);
+        
+        container.innerHTML = '';
+        if (formula.includes('g') && !document.getElementById('v_g')) {
+             container.innerHTML += `
+                <div class="input-group">
+                    <label>g:</label>
+                    <input type="number" data-var="g" id="v_g" value="9.8">
+                </div>`;
+        }
+
+        uniqueVars.forEach(v => {
+            const val = currentVals[v] !== undefined ? currentVals[v] : '1';
+            container.innerHTML += `
+                <div class="input-group">
+                    <label>${v}:</label>
+                    <input type="number" data-var="${v}" id="v_${v}" value="${val}">
+                </div>`;
+        });
+    }
+
+    function runSym() {
+        const formulaStr = document.getElementById('sym-formula').value;
+        let execStr = formulaStr;
+        const varInputs = document.querySelectorAll('#dynamic-vars input, #sym-vars-container .input-group:has(#v_g) input');
+        const detailsArea = document.getElementById('sym-details');
+        const resArea = document.getElementById('sym-res');
+        
+        let details = "### 計算詳解\n1. 變數賦值：\n";
+        
+        varInputs.forEach(input => {
+            const v = input.dataset.var;
+            const val = input.value || 0;
+            details += `- ${v} = ${val}\n`;
+            execStr = execStr.replace(new RegExp(`\\b${v}\\b`, 'g'), `(${val})`);
+        });
+
+        details += `\n2. 代入後公式：\n${execStr}\n`;
+
+        try {
+            const result = new Function(`return ${execStr}`)();
+            resArea.innerHTML = `✅ 計算結果：${result.toFixed(4)}`;
+            resArea.style.display = 'block';
+            details += `\n3. 最終結果：${result}`;
+            detailsArea.innerHTML = `<pre>${details}</pre>`;
+        } catch(e) {
+            resArea.innerHTML = `❌ 公式語法有誤，請檢查。錯誤訊息: ${e.message}`;
+            resArea.style.display = 'block';
+            detailsArea.innerHTML = '';
+        }
+    }
+
+
+    // --- 物理動畫邏輯 ---
+    function stopAnim() { if(animTimer) clearInterval(animTimer); }
+
+    function loadCalc(type) {
+        const area = document.getElementById('inputs-area');
+        let html = '';
+        const runBtn = document.getElementById('run-btn');
+
+        if(type.includes('incline')) {
+            document.getElementById('calc-title').innerText = type.includes('L') ? '計算下滑距離 (L) 及軌跡' : '計算所需時間 (t) 及軌跡';
+            html = `<div class="input-group"><label>角度 (°):</label><input type="number" id="in_theta" value="30"></div>
+                    <div class="input-group"><label>初速 (m/s):</label><input type="number" id="in_v0" value="0"></div>`;
+            if(type==='incline_L') html += `<div class="input-group"><label>時間 (s):</label><input type="number" id="in_t" value="4"></div>`;
+            else html += `<div class="input-group"><label>距離 (m):</label><input type="number" id="in_L" value="20"></div>`;
+        } else if (type === 'proj_R') {
+            document.getElementById('calc-title').innerText = '計算水平射程 (R)、最大高度 (H) 及總時間 (T)';
+            html = `<div class="input-group"><label>初速 (m/s):</label><input type="number" id="in_v0" value="40"></div>
+                    <div class="input-group"><label>拋射角 (°):</label><input type="number" id="in_theta" value="45"></div>`;
+        } else if (type === 'proj_t') {
+            document.getElementById('calc-title').innerText = '計算指定時間 (t) 點的瞬時位置與速度';
+            html = `<div class="input-group"><label>初速 (m/s):</label><input type="number" id="in_v0" value="40"></div>
+                    <div class="input-group"><label>拋射角 (°):</label><input type="number" id="in_theta" value="30"></div>
+                    <div class="input-group"><label>時間 t (s):</label><input type="number" id="in_t" value="2"></div>`;
+        }
+        area.innerHTML = html;
+        runBtn.onclick = () => runPhysics(type);
+        
+        document.getElementById('results-area').style.display = 'none';
+        document.getElementById('animation-box').style.display = 'none';
+        showView('calc-view');
+    }
+
+    function runPhysics(type) {
+        stopAnim();
+        const v0 = parseFloat(document.getElementById('in_v0').value);
+        const theta = parseFloat(document.getElementById('in_theta').value);
+        const rad = theta * Math.PI / 180;
+        const resArea = document.getElementById('results-area');
+        const animBox = document.getElementById('animation-box');
+        resArea.style.display = 'block';
+        animBox.style.display = 'block';
+
+        if(type.includes('incline')) {
+            const a = g * Math.sin(rad);
+            let t, L;
+            if(type==='incline_L') {
+                t = parseFloat(document.getElementById('in_t').value);
+                L = v0 * t + 0.5 * a * t * t;
+            } else {
+                L = parseFloat(document.getElementById('in_L').value);
+                if (a === 0) t = L / v0;
+                else t = (-v0 + Math.sqrt(v0*v0 + 2*a*L)) / a;
+            }
+            resArea.innerHTML = `下滑距離 = ${L.toFixed(2)}m, 時間 = ${t.toFixed(2)}s`;
+            startInclineAnim(theta, L, t, v0);
+        } else {
+            const vx0 = v0 * Math.cos(rad);
+            const vy0 = v0 * Math.sin(rad);
+            const T_total = (2 * vy0) / g;
+            const R_max = vx0 * T_total;
+            const H_max = (vy0 * vy0) / (2 * g);
+
+            if (type === 'proj_R') {
+                resArea.innerHTML = `<h3>斜拋結果</h3>
+                                     <p>• 水平射程 (R): <strong style="color:red;">${R_max.toFixed(2)}m</strong></p>
+                                     <p>• 最大高度 (H): <strong style="color:red;">${H_max.toFixed(2)}m</strong></p>
+                                     <p>• 總飛行時間 (T): <strong style="color:red;">${T_total.toFixed(2)}s</strong></p>`;
+                startProjAnim(v0, theta, R_max, H_max, T_total, false);
+            } else if (type === 'proj_t') {
+                const t = parseFloat(document.getElementById('in_t').value);
+                const x_t = vx0 * t;
+                const y_t = vy0 * t - 0.5 * g * t * t;
+                const vx_t = vx0;
+                const vy_t = vy0 - g * t;
+                const v_t = Math.sqrt(vx_t * vx_t + vy_t * vy_t);
+
+                resArea.innerHTML = `<h3>瞬時狀態 (t = ${t.toFixed(2)}s)</h3>
+                                     <p>• **瞬時速度 (v):** <strong style="color:red;">${v_t.toFixed(2)}m/s</strong></p>
+                                     <p>• 水平位置 (x): ${x_t.toFixed(2)}m</p>
+                                     <p>• 垂直位置 (y): ${y_t.toFixed(2)}m</p>
+                                     <p>• 速度分量 (vₓ, vᵧ): (${vx_t.toFixed(2)}m/s, ${vy_t.toFixed(2)}m/s)</p>`;
+
+                startProjAnim(v0, theta, R_max, H_max, t, true);
+            }
+        }
+    }
+
+    function startInclineAnim(theta, L, t_final, v0) {
+        const canvas = document.getElementById('trajectory-chart');
+        const ctx = canvas.getContext('2d');
+        const rad = theta * Math.PI / 180;
+        const scale = 600 / L;
+        const a = g * Math.sin(rad);
+        let curT = 0;
+        animTimer = setInterval(() => {
+            curT += 0.03;
+            if(curT > t_final) curT = t_final;
+            let curL = v0 * curT + 0.5 * a * curT * curT;
+            ctx.clearRect(0,0,800,400);
+            ctx.beginPath(); ctx.moveTo(50, 350); 
+            ctx.lineTo(50 + L*Math.cos(rad)*scale, 350);
+            ctx.lineTo(50, 350 - L*Math.sin(rad)*scale);
+            ctx.closePath(); ctx.fillStyle = "#34495e"; 
+            ctx.fill();
+            ctx.strokeStyle = '#00bcd4'; 
+            ctx.stroke();
+            const bx = 50 + curL * Math.cos(rad) * scale;
+            const by = (350 - L * Math.sin(rad) * scale) + curL * Math.sin(rad) * scale;
+            ctx.save(); ctx.translate(bx, by); ctx.rotate(rad);
+            ctx.fillStyle = "red"; ctx.fillRect(-10, -20, 20, 20); ctx.restore();
+            document.getElementById('animation-status').innerText = `時間: ${curT.toFixed(2)}s | 位置: ${curL.toFixed(1)}m`;
+            if(curT >= t_final) stopAnim();
+        }, 30);
+    }
+
+    function startProjAnim(v0, theta, R, H, T_final, isPartial) {
+        const canvas = document.getElementById('trajectory-chart');
+        const ctx = canvas.getContext('2d');
+        const rad = theta * Math.PI / 180;
+        const scale = Math.min(700/R, 300/H) * 0.9;
+        const T_total = (2 * v0 * Math.sin(rad)) / g;
+        
+        let curT = 0;
+        const animationTime = isPartial ? T_final : T_total;
+        const timeStep = animationTime < 1 ? 0.02 : animationTime / 100;
+
+        animTimer = setInterval(() => {
+            curT += timeStep;
+            if(curT > animationTime) curT = animationTime;
+
+            const x = v0 * Math.cos(rad) * curT;
+            const y = v0 * Math.sin(rad) * curT - 0.5 * g * curT * curT;
+            
+            ctx.clearRect(0,0,800,400);
+            
+            ctx.beginPath(); ctx.strokeStyle = "#999";
+            ctx.moveTo(50, 350); ctx.lineTo(770, 350);
+            ctx.stroke();
+
+            ctx.beginPath(); ctx.setLineDash([5, 5]); ctx.strokeStyle = '#00bcd4'; 
+            for(let t=0; t<=T_total; t+=T_total/50) {
+                const tx = v0 * Math.cos(rad) * t;
+                const ty = v0 * Math.sin(rad) * t - 0.5 * g * t * t;
+                ctx.lineTo(50 + tx*scale, 350 - ty*scale);
+            }
+            ctx.stroke(); ctx.setLineDash([]);
+
+            ctx.beginPath(); ctx.arc(50 + x*scale, 350 - y*scale, 8, 0, Math.PI*2);
+            ctx.fillStyle = "red"; ctx.fill();
+
+            let statusText = `時間: ${curT.toFixed(2)}s | 坐標: (x=${x.toFixed(1)}m, y=${Math.max(0,y).toFixed(1)}m)`;
+            if (isPartial && curT >= animationTime) {
+                statusText = `✅ 瞬時點 (t=${T_final.toFixed(2)}s) 模擬完成`;
+            }
+            document.getElementById('animation-status').innerText = statusText;
+
+            if(curT >= animationTime) stopAnim();
+        }, 30);
+    }
+</script>
+</body>
+</html>
